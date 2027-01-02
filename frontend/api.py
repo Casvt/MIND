@@ -189,6 +189,8 @@ def api_login():
             ):
                 raise AccessUnauthorized()
 
+            del AuthManager.mfa_code_map[user_data.id]
+
         else:
             mfa_code = generate_mfa_code()
 
