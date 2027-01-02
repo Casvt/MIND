@@ -247,7 +247,7 @@ class Reminder:
                 data["enabled"]
             )
 
-        ReminderHandler.set_reminder_timer(next_time)
+        ReminderHandler.set_reminder_timer()
         return self.get()
 
     def delete(self) -> None:
@@ -459,7 +459,8 @@ class Reminders:
             enabled
         )
 
-        ReminderHandler.set_reminder_timer(time)
+        if enabled:
+            ReminderHandler.set_reminder_timer(time)
 
         return self.get_one(new_id)
 

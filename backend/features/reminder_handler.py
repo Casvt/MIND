@@ -97,21 +97,29 @@ class ReminderHandler:
                 Defaults to None.
         """
         if time is None:
-            time = cls.reminder_db.get_soonest_time()
-            if not time:
+            soonest_time = cls.reminder_db.get_soonest_time()
+            if soonest_time is None:
+                cls.stop_reminder_timer()
                 return
 
-        if (
-            cls.reminder_timer is None
-            or (
-                cls.next_trigger_time is not None
-                and time < cls.next_trigger_time
+            should_replace = (
+                cls.reminder_timer is None
+                or soonest_time != cls.next_trigger_time
             )
-        ):
+            target_time = soonest_time
+        else:
+            should_replace = (
+                cls.reminder_timer is None
+                or cls.next_trigger_time is None
+                or time < cls.next_trigger_time
+            )
+            target_time = time
+
+        if should_replace:
             if cls.reminder_timer is not None:
                 cls.reminder_timer.cancel()
 
-            delta_t = time - datetime.now(
+            delta_t = target_time - datetime.now(
                 timezone.utc
             ).timestamp()
 
@@ -119,10 +127,10 @@ class ReminderHandler:
                 delta_t,
                 cls._trigger_reminders,
                 "ReminderHandler",
-                args=(time,)
+                args=(target_time,)
             )
             cls.reminder_timer.start()
-            cls.next_trigger_time = time
+            cls.next_trigger_time = target_time
 
         return
 
@@ -131,4 +139,6 @@ class ReminderHandler:
         "If the reminder timer is running, stop it"
         if cls.reminder_timer is not None:
             cls.reminder_timer.cancel()
+        cls.reminder_timer = None
+        cls.next_trigger_time = None
         return
