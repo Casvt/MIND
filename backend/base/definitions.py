@@ -75,6 +75,9 @@ class Constants:
     MFA_CODE_TIMEOUT = 300 # seconds
     "How long an MFA code stays valid"
 
+    MFA_MAX_ATTEMPTS = 5
+    "Maximum attempts to enter an MFA code before it is deleted"
+
     DB_FOLDER = ("db",)
     "Subfolder of application folder to put database in"
 

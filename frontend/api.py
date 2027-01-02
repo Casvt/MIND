@@ -67,6 +67,7 @@ class AuthManager:
     _next_run: int = 0
     api_key_map: Dict[str, Tuple[UserData, int]] = {}
     mfa_code_map: Dict[int, Tuple[str, int]] = {}
+    mfa_failures: Dict[int, Tuple[int, int]] = {}
 
     @classmethod
     def cleanup(cls) -> None:
@@ -95,6 +96,14 @@ class AuthManager:
         ]
         for k in expired_mfa_codes:
             del cls.mfa_code_map[k]
+
+        expired_mfa_attempts = [
+            user_id
+            for user_id, (_, last_attempt) in cls.mfa_failures.items()
+            if last_attempt + Constants.MFA_CODE_TIMEOUT <= now
+        ]
+        for user_id in expired_mfa_attempts:
+            del cls.mfa_failures[user_id]
 
         return
 
@@ -187,6 +196,15 @@ def api_login():
                 g.inputs['mfa_code'] == mfa_code
                 and exp > epoch_time()
             ):
+                failures = AuthManager.mfa_failures.get(
+                    user_data.id, (0, 0)
+                )[0] + 1
+                AuthManager.mfa_failures[user_data.id] = (
+                    failures, int(epoch_time())
+                )
+                if failures >= Constants.MFA_MAX_ATTEMPTS:
+                    AuthManager.mfa_code_map.pop(user_data.id, None)
+
                 raise AccessUnauthorized()
 
             del AuthManager.mfa_code_map[user_data.id]
@@ -197,6 +215,7 @@ def api_login():
             AuthManager.mfa_code_map[user_data.id] = (
                 mfa_code, int(epoch_time()) + Constants.MFA_CODE_TIMEOUT
             )
+            AuthManager.mfa_failures[user_data.id] = (0, int(epoch_time()))
 
             send_apprise_notification(
                 [user_data.mfa_apprise_url],
