@@ -100,10 +100,13 @@ class AuthManager:
 
     @classmethod
     def remove_user(cls, user_id: int) -> None:
-        for key, value in cls.api_key_map.items():
-            if value[0].id == user_id:
-                del cls.api_key_map[key]
-                break
+        user_keys = [
+            key
+            for key, (data, _) in cls.api_key_map.items()
+            if data.id == user_id
+        ]
+        for user_key in user_keys:
+            del cls.api_key_map[user_key]
         return
 
 
@@ -274,7 +277,7 @@ def api_manage_user():
 
     elif request.method == 'DELETE':
         user.delete()
-        del AuthManager.api_key_map[g.hashed_api_key]
+        AuthManager.remove_user(g.user_data.id)
         return return_api({})
 
 
